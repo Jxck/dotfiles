@@ -67,6 +67,10 @@ Jxck の個人 dotfiles
   - Use the SSH Agent を On
   - Display Key Name ... On
   - Generate SSH Config file ... On
+- Lean
+  - brew / mise では入れない。VS Code 拡張 `leanprover.lean4` を入れ、拡張の Setup Guide に従う (https://lean-lang.org/install/)
+  - Setup Guide が elan を `~/.elan` に入れる。PATH は `.zshrc` が通す
+  - `install/install-lean.sh` はこの手順を表示するだけで、インストールはしない
 
 
 ## ディレクトリ構成
