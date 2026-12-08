@@ -105,6 +105,7 @@ if OS.mac?
   cask "nani"
   cask "spotify"
   cask "visual-studio-code"
+  cask "deepl"
 
   # AI
   cask "claude"
