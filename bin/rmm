@@ -6,6 +6,11 @@ require "fileutils"
 require "pathname"
 require "optparse"
 
+# exist? はリンク切れの symlink で false になるため、symlink 自体の有無も見る
+def present?(path)
+  File.exist?(path) || File.symlink?(path)
+end
+
 if __FILE__ == $0
   opts = ARGV.getopts("rf")
   targets = ARGV
@@ -20,18 +25,18 @@ if __FILE__ == $0
 
     path = Pathname.new(aboslute)
 
-    unless path.exist?
+    unless present?(path)
       puts "#{target}: No such file or directory"
       exit(1)
     end
 
     base = path.basename
-    unless File.exist?("#{TRASH}/#{base}")
+    unless present?("#{TRASH}/#{base}")
       FileUtils.mv(path, "#{TRASH}/#{base}")
       p "mv #{target} to #{TRASH}/#{base}"
     else
       suffix = 0
-      while File.exist?("#{TRASH}/#{base}(#{suffix})")
+      while present?("#{TRASH}/#{base}(#{suffix})")
         suffix += 1
       end
       FileUtils.mv(path, "#{TRASH}/#{base}(#{suffix})")
