@@ -18,6 +18,6 @@ fi
 
 # Mise (non-interactive only; interactive shells use `mise activate` in .zshrc)
 if [[ ! -o interactive ]] && [[ -z $MISE_GLOBAL_CONFIG_FILE ]]; then
-  export MISE_GLOBAL_CONFIG_FILE="/home/jxck/dotfiles/.mise.toml"
-  export PATH="/home/jxck/.local/share/mise/shims:$PATH"
+  export MISE_GLOBAL_CONFIG_FILE="$HOME/dotfiles/.mise.toml"
+  export PATH="$HOME/.local/share/mise/shims:$PATH"
 fi
