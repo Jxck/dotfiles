@@ -29,7 +29,10 @@ if [[ $(uname) == "Darwin" ]]; then
 elif [[ $(uname) == "Linux" ]]; then
   brew shellenv > $DOTFILES/zsh/brew.shellenv.linux.zsh
 fi
-op completion zsh > $DOTFILES/zsh/op.completion.zsh
+# op は mac だけに入れている (ない環境で実行すると空のファイルができる)
+if [[ -x "$(command -v op)" ]]; then
+  op completion zsh > $DOTFILES/zsh/op.completion.zsh
+fi
 
 # mise (brew の後に実行)
 echo "=== mise ==="

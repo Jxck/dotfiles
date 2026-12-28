@@ -194,6 +194,8 @@ Jxck の個人 dotfiles
 - zsh
   - .zshrc で読み込む個別設定
   - `brew.shellenv.*.zsh` / `op.completion.zsh` / `mise.completion.zsh` は `update.sh` が再生成するキャッシュ
+    - `brew.shellenv.*.zsh` は、新しいマシンの最初のシェルで brew に PATH を通すためコミットする
+    - `*.completion.zsh` はコミットしない (`op` は mac だけで生成)
 
 
 ## home への symlink (bin/slink.sh)

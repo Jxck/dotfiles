@@ -21,3 +21,4 @@ bin/aws
 .agents/skills/synced
 .agents/skills/.trash
 __pycache__/
+zsh/*.completion.zsh

@@ -143,7 +143,10 @@ compinit -C
 
 # 1Password 補完
 # op completion zsh のキャッシュ (update.sh で更新)
-[[ -f $DOTFILES/zsh/op.completion.zsh ]] && source $DOTFILES/zsh/op.completion.zsh; compdef _op op
+if [[ -s $DOTFILES/zsh/op.completion.zsh ]]; then
+  source $DOTFILES/zsh/op.completion.zsh
+  compdef _op op
+fi
 
 # 追加設定の読み込み
 [[ $os == "Darwin" && -f $DOTFILES/zsh/mac.zsh    ]] && source $DOTFILES/zsh/mac.zsh
@@ -159,7 +162,7 @@ compinit -C
 # mise (ツールバージョン管理)
 if type mise &>/dev/null; then
   eval "$(mise activate zsh)"
-  source $DOTFILES/zsh/mise.completion.zsh
+  [[ -s $DOTFILES/zsh/mise.completion.zsh ]] && source $DOTFILES/zsh/mise.completion.zsh
   export MISE_GLOBAL_CONFIG_FILE=$DOTFILES/.mise.toml
   #export CONFIGURE_OPTS="--disable-install-doc --disable-install-rdoc --disable-install-capi"
 fi
