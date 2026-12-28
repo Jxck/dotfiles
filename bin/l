@@ -5,106 +5,77 @@
 require 'etc'
 
 # ANSI Colorize
+COLORS = {
+  :BLACK  => "0;30",
+  :RED    => "0;31",
+  :GREEN  => "0;32",
+  :BROWN  => "0;33",
+  :NAVY   => "0;34",
+  :PURPLE => "0;35",
+  :CYAN   => "0;36",
+  :GRAY   => "0;37",
+  :DIM    => "1;30",
+  :ORANGE => "1;31",
+  :LIME   => "1;32",
+  :YELLOW => "1;33",
+  :BLUE   => "1;34",
+  :PINK   => "1;35",
+  :AQUA   => "1;36",
+  :WHITE  => "1;37",
+}
+
 def color(name, str)
-  colors = {
-    :BLACK  => "0;30",
-    :RED    => "0;31",
-    :GREEN  => "0;32",
-    :BROWN  => "0;33",
-    :NAVY   => "0;34",
-    :PURPLE => "0;35",
-    :CYAN   => "0;36",
-    :GRAY   => "0;37",
-    :DIM    => "1;30",
-    :ORANGE => "1;31",
-    :LIME   => "1;32",
-    :YELLOW => "1;33",
-    :BLUE   => "1;34",
-    :PINK   => "1;35",
-    :AQUA   => "1;36",
-    :WHITE  => "1;37",
-  }
-  code = colors[name]
-  return  "\x1b[#{code}m#{str}\x1b[0m"
+  "\x1b[#{COLORS[name]}m#{str}\x1b[0m"
 end
 
 class Node
-  attr_reader :name, :label, :stat
+  # File::Stat#ftype => [sort level, color]
+  TYPES = {
+    "directory"        => [1, :NAVY],
+    "fifo"             => [2, :ORANGE],
+    "socket"           => [3, :YELLOW],
+    "blockSpecial"     => [4, :PINK],
+    "characterSpecial" => [5, :AQUA],
+    "link"             => [6, :CYAN],
+    "file"             => [8, nil],
+  }
 
-  # label is the name to show
-  def initialize(entry, opts, label)
-    @name = entry
-    @label = label
-    @stat = File.lstat(entry)
+  attr_reader :path, :name
+
+  # name is the one to show
+  def initialize(path, opts, name)
+    @path = path
+    @name = name
+    @stat = File.lstat(path)
     @all = opts["a"]
     @human = opts["h"]
     @tab = opts["t"]
+
+    @level, @color = TYPES[@stat.ftype]
+    # executables are red, but only regular files have their own sort level
+    if @stat.executable_real? && !@stat.directory? && !@stat.symlink?
+      @level = 7 if @stat.file?
+      @color = :RED
+    end
   end
 
-  def uid
+  def owner
     Etc.getpwuid(@stat.uid).name
   rescue ArgumentError # no such user
     @stat.uid.to_s
   end
 
-  def gid
+  def group
     Etc.getgrgid(@stat.gid).name
   rescue ArgumentError # no such group
     @stat.gid.to_s
   end
 
-  def dir?
-    @stat.directory?
-  end
-
-  def file?
-    @stat.file?
-  end
-
-  def exec?
-    @stat.executable_real?
-  end
-
-  def sym?
-    @stat.symlink?
-  end
-
-  def pipe?
-    @stat.pipe?
-  end
-
-  def socket?
-    @stat.socket?
-  end
-
-  def block?
-    @stat.blockdev?
-  end
-
-  def char?
-    @stat.chardev?
-  end
-
   # mode parser
   def mode
-    mode = @stat.mode
-
-    str = ""
-
-    # user
-    str << ((mode & Integer("0b100000000") > 0) ? "r" : "-")
-    str << ((mode & Integer("0b010000000") > 0) ? "w" : "-")
-    str << ((mode & Integer("0b001000000") > 0) ? "x" : "-")
-
-    # group
-    str << ((mode & Integer("0b000100000") > 0) ? "r" : "-")
-    str << ((mode & Integer("0b000010000") > 0) ? "w" : "-")
-    str << ((mode & Integer("0b000001000") > 0) ? "x" : "-")
-
-    # other
-    str << ((mode & Integer("0b000000100") > 0) ? "r" : "-")
-    str << ((mode & Integer("0b000000010") > 0) ? "w" : "-")
-    str << ((mode & Integer("0b000000001") > 0) ? "x" : "-")
+    str = "rwxrwxrwx".chars.each_with_index.map {|char, i|
+      @stat.mode[8 - i] == 1 ? char : "-"
+    }.join
 
     # setuid, setgid, sticky (upper case if not executable)
     str[2] = (str[2] == "x" ? "s" : "S") if @stat.setuid?
@@ -135,57 +106,33 @@ class Node
 
   # output('-a', '-h' supported)
   def to_s
-    name = label
-    name = case
-           when dir?    then color(:NAVY, name)
-           when sym?    then "#{color(:CYAN, name)} -> #{File.readlink(@name)}"
-           when exec?   then color(:RED, name)
-           when pipe?   then color(:ORANGE, name)
-           when socket? then color(:YELLOW, name)
-           when block?  then color(:PINK, name)
-           when char?   then color(:AQUA, name)
-           else name
-           end
+    name = @color ? color(@color, @name) : @name
+    name = "#{name} -> #{File.readlink(@path)}" if @stat.symlink?
 
     # no "-a" flag, return only filename
-    if !@all
-      return name.to_s
-    end
+    return name if !@all
 
     # if "-h" flag, show human readable, otherwise row
-    size = @human ? self.size: @stat.size.to_s.rjust(10)
+    size = @human ? self.size : @stat.size.to_s.rjust(10)
 
-    indent = @tab ? "\t": " "
     [
       mode,
-      uid,
-      gid,
+      owner,
+      group,
       size,
       mtime,
       name
-    ].join(indent)
-  end
-
-  # sort level by file type
-  def level
-    return 1 if dir?
-    return 2 if pipe?
-    return 3 if socket?
-    return 4 if block?
-    return 5 if char?
-    return 6 if sym?
-    return 7 if exec?
-    return 8 if file?
+    ].join(@tab ? "\t" : " ")
   end
 
   # file type, then name in byte order with digits compared as a number.
   # "0" keeps a number at the position of digits among other characters.
-  # the raw label at the end decides the order of "1" and "01".
+  # the raw name at the end decides the order of "1" and "01".
   def sort_key
     @sort_key ||= [
-      level,
-      label.b.scan(/\d+|\D/).map {|s| s.match(/\d/) ? ["0", s.to_i] : [s, 0] },
-      label.b
+      @level,
+      @name.b.scan(/\d+|\D/).map {|s| s.match(/\d/) ? ["0", s.to_i] : [s, 0] },
+      @name.b
     ]
   end
 
@@ -210,9 +157,9 @@ if __FILE__ == $0
   }
 
   # nil if the entry can't be read
-  build = lambda {|path, label|
+  build = lambda {|path, name|
     begin
-      Node.new(path, opts, label)
+      Node.new(path, opts, name)
     rescue SystemCallError => err
       error.call(path, err)
       nil
@@ -221,33 +168,30 @@ if __FILE__ == $0
 
   # show args as given when there are many, basename when there is only one
   nodes = targets.map {|target|
-    path = Pathname.new(target)
-    build.call(path.join(), multi ? target : File.basename(target))
+    build.call(Pathname.new(target), multi ? target : File.basename(target))
   }.compact.sort
 
   # like ls, files first and then the contents of each directory
-  dirs, files = nodes.partition {|node| node.name.directory? }
+  dirs, files = nodes.partition {|node| node.path.directory? }
 
   puts files unless files.empty?
   separator = !files.empty?
 
   dirs.each {|dir|
     begin
-      entries = Dir.entries(dir.name)
+      entries = Dir.children(dir.path)
     rescue SystemCallError => err
-      error.call(dir.name, err)
+      error.call(dir.path, err)
       next
     end
 
-    result = entries.reject {|entry|
-      entry == "." || entry == ".."
-    }.map {|entry|
-      build.call(dir.name.join(entry), entry)
+    result = entries.map {|entry|
+      build.call(dir.path.join(entry), entry)
     }.compact.sort
 
     if multi
       puts if separator
-      puts "#{dir.label}:"
+      puts "#{dir.name}:"
       separator = true
     end
     puts result

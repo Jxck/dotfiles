@@ -14,7 +14,6 @@ alias -g L="| awk '{ print length, \$0 }' | sort -n | uniq | cut -d' ' -f2" # So
 alias -g LL="| length-count-sort.rb "         # Sort by Length
 alias -g LS="| less -S"                       # Shorten long lines
 
-alias l="l"
 alias ll="l -ah"
 alias la="l -a"
 alias du="du -hc -d 1"
