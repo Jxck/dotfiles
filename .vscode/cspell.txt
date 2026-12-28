@@ -1,3 +1,4 @@
+AAIF
 Abema
 ABFN
 ABNF
@@ -176,6 +177,7 @@ COAP
 Codegen
 Codelab
 codemod
+Codemode
 Codepen
 codepoints
 COEP
@@ -228,6 +230,7 @@ currentcolor
 customelementregistry
 cutover
 cwebp
+Cybersquatting
 Cybozu
 DARPA
 Datagram
@@ -247,6 +250,7 @@ Deeplink
 DENIC
 Denicola
 Deno
+denoland
 Designship
 devfest
 DHKEM
@@ -257,6 +261,7 @@ diffc
 Diffie
 diffutils
 difit
+Dify
 Digi
 DigiNotar
 dirlisting
@@ -305,6 +310,7 @@ enctype
 Engadget
 Enpass
 enterpictureinpicture
+EPARK
 epoll
 EPUB
 Ergohuman
@@ -412,6 +418,7 @@ GPKI
 gradlew
 grayscale
 Grigorik
+grokbot
 groupby
 gstatic
 Guffin
@@ -436,6 +443,7 @@ hiro
 hiromitsu
 hiroppy
 Hiroshi
+HITL
 Hixi
 Hixie
 HKDF
@@ -472,6 +480,7 @@ Hybi
 IACVT
 IAMF
 ICANN
+IDCF
 IdenTrust
 IDFA
 IDNA
@@ -508,6 +517,7 @@ irure
 ISCON
 ISOC
 ISOCJP
+ISUCON
 isyumi
 ITCSS
 IXDTF
@@ -578,6 +588,7 @@ Lazyloading
 LDFLAGS
 LDML
 leavepictureinpicture
+Legitify
 letsencrypt
 libavif
 libcrypto
@@ -955,6 +966,7 @@ Shoutout
 Shoutout,
 shownote
 Sidemeeting
+SIEM
 SIGGRAPH
 signedexchange
 SIGSEGV
@@ -1090,6 +1102,7 @@ Turbopack
 Turborepo
 Turboshaft
 Turso
+Twingate
 typegen
 typesafe
 typesafety
@@ -1152,6 +1165,7 @@ webengineshackfest,
 webexposed
 webgl
 webkitgtk
+webmcp
 webp
 webpackage
 webpackager
@@ -1237,5 +1251,6 @@ Zopfli
 zopflipng
 Zstandard
 zstd
+ZTNA
 Zuckerberg
 Zustand
