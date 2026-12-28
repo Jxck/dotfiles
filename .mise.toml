@@ -6,7 +6,9 @@ go = "latest"
 usage = "latest"
 rust = "latest"
 pnpm = "latest"
-# ruby = "latest" (brew)
+# gem は Ruby の版ごとに分かれるため、入れるたびに postinstall で入れ直す
+# (webrick は bin/http と bin/httpx、jwt は jxck.io の CGI が使う)
+ruby = { version = "latest", postinstall = "gem install --no-document webrick jwt" }
 # gcloud = "latest"
 
 ## npm
@@ -23,7 +25,5 @@ idiomatic_version_file_enable_tools = []
 # 無効だと親シェルから継承した __MISE_ORIG_PATH を基準に PATH が組み直され、
 # .zshrc で新しく足したパス (gnubin 等) が /usr/bin の後ろへ回される。
 activate_aggressive = true
-
-[env]
-# Ruby をソースからビルドせずプリコンパイル済みバイナリを使う
-MISE_RUBY_COMPILE = "0"
+# Ruby はビルド済みバイナリだけを使う (ない版はビルドせずに失敗させる)
+ruby.compile = false
