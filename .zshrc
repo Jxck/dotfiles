@@ -143,7 +143,7 @@ compinit -C
 
 # 1Password 補完
 # op completion zsh のキャッシュ (update.sh で更新)
-source $DOTFILES/zsh/op.completion.zsh; compdef _op op
+[[ -f $DOTFILES/zsh/op.completion.zsh ]] && source $DOTFILES/zsh/op.completion.zsh; compdef _op op
 
 # 追加設定の読み込み
 [[ $os == "Darwin" && -f $DOTFILES/zsh/mac.zsh    ]] && source $DOTFILES/zsh/mac.zsh
