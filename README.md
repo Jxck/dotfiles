@@ -253,7 +253,7 @@ skill / subagent / agent 向け指示の配線は次のとおり。`==>` は sym
   - Formula は linux / mac で使えるようにする
   - Cask は `if OS.mac?` に追加する
   - 自動更新機能を持つ Cask の更新は各アプリに任せる (それ以外は `update.sh` で更新)
-  - 追加後は `brew bundle`、削除後は `update.sh` で反映
+  - 追加も削除も `update.sh` で反映 (追加分をすぐ入れたい場合は `brew bundle`)
   - 一時的なものは `brew install` して終わったら捨てる
 - 言語処理系と、npm / go で入れる CLI
   - `.mise.toml` に追加する (`npm install` は使わない)
@@ -279,9 +279,9 @@ skill / subagent / agent 向け指示の配線は次のとおり。`==>` は sym
 - dotfiles と jxck.io の fetch (jxck.io は `npm ci` も行う)
 - `cleanup.sh` (home の不要な dotfile の削除)
 
-brew は Formula と自動更新機能のない Cask を更新し、Brewfile にない Formula / Cask を削除する。
+brew は Brewfile にあって未導入の Formula / Cask を入れ、Formula と自動更新機能のない Cask を更新し、Brewfile にない Formula / Cask を削除する。
 自動更新機能を持つ Cask は brew では更新せず、各アプリの更新機能に任せる (`.zshrc` と `update.sh` で `HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS` を設定)。
-Brewfile に追加したら `brew bundle` を実行する。`.zshrc` で `HOMEBREW_BUNDLE_NO_UPGRADE` を設定しているので、追加分のインストールだけを行う (更新もしたい場合は `brew bundle --upgrade`)。
+`brew bundle` は、`.zshrc` と `update.sh` で `HOMEBREW_BUNDLE_NO_UPGRADE` を設定しているので、未導入のもののインストールだけを行う (更新もしたい場合は `brew bundle --upgrade`)。
 
 Homebrew 版 curl は HTTP/3 対応のため Brewfile で管理する。
 `.zshrc` では `mise activate zsh` の後に PATH を追加し、macOS 標準の curl より優先する。
