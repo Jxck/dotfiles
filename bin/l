@@ -37,10 +37,11 @@ class Node
     "blockSpecial"     => [4, :PINK],
     "characterSpecial" => [5, :AQUA],
     "link"             => [6, :CYAN],
+    "executable"       => [7, :RED], # regular file with x, not from ftype
     "file"             => [8, nil],
   }
 
-  attr_reader :path, :name
+  attr_reader :path, :name, :error
 
   # name is the one to show
   def initialize(path, opts, name)
@@ -51,11 +52,13 @@ class Node
     @human = opts["h"]
     @tab = opts["t"]
 
-    @level, @color = TYPES[@stat.ftype]
-    # executables are red, but only regular files have their own sort level
-    if @stat.executable_real? && !@stat.directory? && !@stat.symlink?
-      @level = 7 if @stat.file?
-      @color = :RED
+    executable = @stat.file? && @stat.executable_real?
+    @level, @color = TYPES[executable ? "executable" : @stat.ftype]
+
+    begin
+      @link = File.readlink(path) if @stat.symlink?
+    rescue SystemCallError => err
+      @error = err # still can be shown without the link target
     end
   end
 
@@ -88,7 +91,7 @@ class Node
   # human readable size
   def size
     size = @stat.size
-    return "#{size}B".rjust(6) if size < 1024
+    return "#{size}B".rjust(7) if size < 1024
 
     # compare after rounding, otherwise 1024*1024-1 will be 1024.0K
     units = ["K", "M", "G", "T", "P", "E"]
@@ -97,7 +100,7 @@ class Node
       size = size.quo(1024)
       units.shift
     end
-    "#{size.round(1).to_f}#{units.first}".rjust(6)
+    "#{size.round(1).to_f}#{units.first}".rjust(7)
   end
 
   def mtime
@@ -107,7 +110,7 @@ class Node
   # output('-a', '-h' supported)
   def to_s
     name = @color ? color(@color, @name) : @name
-    name = "#{name} -> #{File.readlink(@path)}" if @stat.symlink?
+    name = "#{name} -> #{@link}" if @link
 
     # no "-a" flag, return only filename
     return name if !@all
@@ -145,7 +148,13 @@ if __FILE__ == $0
   require "pathname"
   require "optparse"
 
-  opts = ARGV.getopts('aht')
+  begin
+    opts = ARGV.getopts('aht')
+  rescue OptionParser::ParseError => err
+    $stderr.puts err.message
+    exit(1)
+  end
+
   targets = ARGV.empty? ? ["."] : ARGV
   multi = targets.size > 1
   status = 0
@@ -159,7 +168,9 @@ if __FILE__ == $0
   # nil if the entry can't be read
   build = lambda {|path, name|
     begin
-      Node.new(path, opts, name)
+      node = Node.new(path, opts, name)
+      error.call(path, node.error) if node.error
+      node
     rescue SystemCallError => err
       error.call(path, err)
       nil
