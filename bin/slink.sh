@@ -110,14 +110,6 @@ if [[ -f "$cmux_config" ]]; then
   ln -s "$cmux_config" $HOME/.config/cmux/cmux.json
 fi
 
-# Cargo
-cargo_config="$HOME/dotfiles/.cargo/config.toml"
-if [[ -f "$cargo_config" ]]; then
-  mkdir -p $HOME/.cargo
-  \rm -rf $HOME/.cargo/config.toml
-  ln -s "$cargo_config" $HOME/.cargo/config.toml
-fi
-
 # .ssh/config は macOS 専用で、既存があれば触らない
 # 1Password の agent socket / colima / XQuartz の path を持つため、Linux に張ると
 # IdentityAgent が存在しない socket を指し、転送された agent が使えなくなる

@@ -148,8 +148,6 @@ Jxck の個人 dotfiles
   - AGENTS.md と skills/ は `.agents/` への symlink
   - agents/: 同じ 3 つの subagent の Codex 版。home 側は `~/.codex/agents` が指す
   - config.toml と rules/ はここを正本とする
-- .cargo
-  - Cargo の設定 (config.toml)。`~/.cargo/config.toml` に symlink される
 - .ssh
   - macOS 用の SSH 設定 (config) と、1Password の agent socket への symlink (1password.sock)
   - `~/.ssh/config` に symlink されるのは macOS だけ (下記)
@@ -205,7 +203,7 @@ Jxck の個人 dotfiles
 - `.gitconfig` / `.zshrc` / `.tmux.conf` / `.vimrc` / `.vim` などの dotfile を `~/` 直下に張る
 - `.claude/` と `.codex/` の中身を、1 つずつ `~/.claude/` と `~/.codex/` に張る
 - skill と subagent の link を張る (下の図)
-- `linearmouse.json` / `cmux.json` を `~/.config/` 配下に、`.cargo/config.toml` を `~/.cargo/` に張る
+- `linearmouse.json` / `cmux.json` を `~/.config/` 配下に張る
 - `.ssh/config` は macOS でだけ、`~/.ssh/config` が無い場合に張る
   - 1Password の agent socket の path を持つ macOS 専用の設定である
   - Linux に張ると、転送された agent が使えなくなり、SSH の認証が全て失敗する
