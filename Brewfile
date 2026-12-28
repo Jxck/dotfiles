@@ -95,7 +95,6 @@ if OS.mac?
 
   # Application
   cask "1password"
-  cask "audacity"
   cask "caffeine"
   cask "cleanshot"
   cask "cloudflare-warp"
