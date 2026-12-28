@@ -78,7 +78,11 @@ Jxck の個人 dotfiles
   - VPS は `install/install-tailscale.sh` で入れ、管理画面で exit node を承認し、key expiry を無効にする
   - Cloudflare WARP とは同時に使えないので、WARP を切ってから使う
 - Audacity
-  - Brewfile では管理しない。使う Mac に手で入れる
+  - Brewfile では管理しない。使う Mac に手で入れる。brew で入れると、Brewfile にない Cask として `update.sh` が削除する
+  - v3 系 (3.7.9) を使う。v4 は操作が変わり、これまで通りに編集できない。v4 への更新には応じない
+  - dmg は GitHub の release から取る (https://github.com/audacity/audacity/releases/tag/Audacity-3.7.9)
+  - v3 の設定は `~/Library/Application Support/audacity/` 直下の `audacity.cfg` などにある。v4 の設定 (`Audacity4/` と `org.audacityteam.Audacity4.plist`) とは別なので、v3 を入れ直せば設定は残っている
+  - project の形式は v3 が `.aup3`、v4 が `.aup4` である
 
 
 ## ディレクトリ構成

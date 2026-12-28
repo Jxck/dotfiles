@@ -1,4 +1,2 @@
-sudo add-apt-repository ppa:ubuntuhandbook1/audacity
-sudo apt-get update
-sudo apt install audacity
-# sudo add-apt-repository --remove ppa:ubuntuhandbook1/audacity
+# 手で pkg を持ってきて入れる。
+# 自動更新なども面倒なので Brew では入れない。
