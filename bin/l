@@ -29,10 +29,12 @@ def color(name, str)
 end
 
 class Node
-  attr_reader :name, :stat
+  attr_reader :name, :label, :stat
 
-  def initialize(entry, opts)
+  # label is the name to show
+  def initialize(entry, opts, label)
     @name = entry
+    @label = label
     @stat = File.lstat(entry)
     @all = opts["a"]
     @human = opts["h"]
@@ -41,10 +43,14 @@ class Node
 
   def uid
     Etc.getpwuid(@stat.uid).name
+  rescue ArgumentError # no such user
+    @stat.uid.to_s
   end
 
   def gid
     Etc.getgrgid(@stat.gid).name
+  rescue ArgumentError # no such group
+    @stat.gid.to_s
   end
 
   def dir?
@@ -100,20 +106,27 @@ class Node
     str << ((mode & Integer("0b000000010") > 0) ? "w" : "-")
     str << ((mode & Integer("0b000000001") > 0) ? "x" : "-")
 
+    # setuid, setgid, sticky (upper case if not executable)
+    str[2] = (str[2] == "x" ? "s" : "S") if @stat.setuid?
+    str[5] = (str[5] == "x" ? "s" : "S") if @stat.setgid?
+    str[8] = (str[8] == "x" ? "t" : "T") if @stat.sticky?
+
     str
   end
 
   # human readable size
   def size
     size = @stat.size
-    if size > 1024*1024
-      size = size.quo(1024*1024).round(1).to_f.to_s + "M"
-    elsif size > 1024
-      size = size.quo(1024).round(1).to_f.to_s + "K"
-    else
-      size = size.to_s + "B"
+    return "#{size}B".rjust(6) if size < 1024
+
+    # compare after rounding, otherwise 1024*1024-1 will be 1024.0K
+    units = ["K", "M", "G", "T", "P", "E"]
+    size = size.quo(1024)
+    while size.round(1) >= 1024
+      size = size.quo(1024)
+      units.shift
     end
-    size.rjust(6)
+    "#{size.round(1).to_f}#{units.first}".rjust(6)
   end
 
   def mtime
@@ -122,7 +135,7 @@ class Node
 
   # output('-a', '-h' supported)
   def to_s
-    name = File.basename(@name)
+    name = label
     name = case
            when dir?    then color(:NAVY, name)
            when sym?    then "#{color(:CYAN, name)} -> #{File.readlink(@name)}"
@@ -165,22 +178,19 @@ class Node
     return 8 if file?
   end
 
-  # sort by file type and name
+  # file type, then name in byte order with digits compared as a number.
+  # "0" keeps a number at the position of digits among other characters.
+  # the raw label at the end decides the order of "1" and "01".
+  def sort_key
+    @sort_key ||= [
+      level,
+      label.b.scan(/\d+|\D/).map {|s| s.match(/\d/) ? ["0", s.to_i] : [s, 0] },
+      label.b
+    ]
+  end
+
   def <=>(target)
-    if level == target.level
-      a = name.to_s.match(/mozaic-ep(\d+)/)&.[](1)
-      b = target.name.to_s.match(/mozaic-ep(\d+)/)&.[](1)
-      if a && b
-        return a.to_i <=> b.to_i
-      end
-
-      if name.to_s.match(/^\d+$/) && target.name.to_s.match(/^\d+$/)
-        return name.to_s.to_i <=> target.name.to_s.to_i
-      end
-      return name <=> target.name
-    end
-
-    level <=> target.level
+    sort_key <=> target.sort_key
   end
 end
 
@@ -189,26 +199,59 @@ if __FILE__ == $0
   require "optparse"
 
   opts = ARGV.getopts('aht')
-  target = ARGV[0] || "."
+  targets = ARGV.empty? ? ["."] : ARGV
+  multi = targets.size > 1
+  status = 0
 
-  path = Pathname.new(target)
+  # show error to stderr and continue
+  error = lambda {|path, err|
+    $stderr.puts "#{path}: #{err.class.new.message}"
+    status = 1
+  }
 
-  unless path.exist?
-    puts "#{target}: No such file or directory"
-    exit(1)
-  end
+  # nil if the entry can't be read
+  build = lambda {|path, label|
+    begin
+      Node.new(path, opts, label)
+    rescue SystemCallError => err
+      error.call(path, err)
+      nil
+    end
+  }
 
-  unless path.directory?
-    # arg is file
-    puts  Node.new(path.join(), opts)
-  else
-    # arg is directory
-    result = Dir.entries(target).reject {|entry|
+  # show args as given when there are many, basename when there is only one
+  nodes = targets.map {|target|
+    path = Pathname.new(target)
+    build.call(path.join(), multi ? target : File.basename(target))
+  }.compact.sort
+
+  # like ls, files first and then the contents of each directory
+  dirs, files = nodes.partition {|node| node.name.directory? }
+
+  puts files unless files.empty?
+  separator = !files.empty?
+
+  dirs.each {|dir|
+    begin
+      entries = Dir.entries(dir.name)
+    rescue SystemCallError => err
+      error.call(dir.name, err)
+      next
+    end
+
+    result = entries.reject {|entry|
       entry == "." || entry == ".."
     }.map {|entry|
-      Node.new(path.join(entry), opts)
-    }.sort
+      build.call(dir.name.join(entry), entry)
+    }.compact.sort
 
+    if multi
+      puts if separator
+      puts "#{dir.label}:"
+      separator = true
+    end
     puts result
-  end
+  }
+
+  exit(status)
 end
