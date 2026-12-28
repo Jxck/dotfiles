@@ -16,13 +16,14 @@ Jxck の個人 dotfiles
   - `install/install-claude.sh` で Claude Code を native 版で導入 (brew cask は使わない)
   - slink.sh (既存の実体を置き換えそうな場合は何も変更せずに失敗し、setup.sh もそこで止まる)
   - linux で chsh
+  - `.mise.toml` のツールは入れないので、終わったら新しいシェルで `mise install` を実行する
 - setup/setup-mac.sh
   - macOS の設定を適用 (System Settings 各種, 壁紙, SwiftBar プラグインフォルダ等)
   - 壁紙は `setup/wallpaper.jpg` を使用
   - 一部 sudo が必要 (pmset)
   - 末尾で Dock/Finder/SystemUIServer/ControlCenter を再起動して即時反映
 - setup/setup-linux.sh
-  - Ubuntu サーバの初期設定 (authorized_keys の取得, sshd の root / password ログイン禁止, ufw)
+  - Ubuntu サーバの初期設定 (GitHub の公開鍵で authorized_keys を置き換え, sshd の root / password ログイン禁止, ufw)
   - setup.sh からは呼ばれないので個別に実行
 
 
@@ -71,6 +72,13 @@ Jxck の個人 dotfiles
   - brew / mise では入れない。VS Code 拡張 `leanprover.lean4` を入れ、拡張の Setup Guide に従う (https://lean-lang.org/install/)
   - Setup Guide が elan を `~/.elan` に入れる。PATH は `.zshrc` が通す
   - `install/install-lean.sh` はこの手順を表示するだけで、インストールはしない
+- Tailscale
+  - VPS を exit node にして、VPS の固定 IP で外に出るために使う
+  - Mac は使う端末にだけ、公式の pkg を手で入れる (https://tailscale.com/download/mac)。brew で入れると、Brewfile にない Cask として `update.sh` が削除する
+  - VPS は `install/install-tailscale.sh` で入れ、管理画面で exit node を承認し、key expiry を無効にする
+  - Cloudflare WARP とは同時に使えないので、WARP を切ってから使う
+- Audacity
+  - Brewfile では管理しない。使う Mac に手で入れる
 
 
 ## ディレクトリ構成
@@ -87,10 +95,16 @@ Jxck の個人 dotfiles
 ## 主要ファイル
 
 - .zshrc: シェル設定のエントリポイント
-- .gitconfig: git 設定 (delta, GPG 署名, エイリアス)
+- .zprofile: `$DEV` の設定
+- .zshenv: 全シェル共通の Homebrew の PATH と、非対話シェル用の mise の設定
+- .gitconfig: git 設定 (delta, SSH 鍵による署名, エイリアス)
+- .gitconfig_local: Linux 用の上書き (署名に使う program)。`slink.sh` は張らないので、Linux では `~/.gitconfig_local` に手で置く
+- .gitsigners: 署名の検証に使う公開鍵の一覧
 - .tmux.conf: tmux 設定 (prefix は C-s, vi モード)
 - .vimrc: vim 設定
-- .mise.toml: ツールバージョン管理 (node, deno, bun, go, rust 等)
+- .mise.toml: ツールバージョン管理 (node, deno, bun, pnpm, go, rust, ruby 等)
+- .npmrc / .ncurc.json: npm の設定 (公開から 7 日未満の版と、install script の実行を避ける)
+- package.json: `npm install` を失敗させるためだけに置く (CLI は mise で入れる)
 - Brewfile: Homebrew パッケージ一覧 (Cask は macOS 専用)
 
 
@@ -126,7 +140,7 @@ Jxck の個人 dotfiles
     - `~/.codex/skills` は Codex が `.system/` を置く実 directory なので触らない
     - skill は global (ここ) と repo (各 repo の `.agents/skills`) の二層。同じ名前を両方に置かない
     - repo 固有の値は各 repo の `.agents/bindings/<skill>.md` に置き、global skill がそれを読む
-    - `bin/skill-check <global root> [<repo root>...]` で名前の衝突と配線を検査する
+    - `bin/skill-check <global root> [<repo root>...]` で名前の衝突と配線を検査する (root は `.agents/skills` の path)
     - planning: 実装プランの作成と Agent 間相互レビュー (`.agents/plan/` に生成)
     - install-creator: `install/install-<name>.sh` の作成手順
     - permission-sync: `.claude/settings.json` と `.codex/rules/default.rules` の同期
@@ -161,6 +175,7 @@ Jxck の個人 dotfiles
   - 基本は ruby か shell で書く
   - slink.sh: home への symlink を張る (下記)
   - update.sh / upgrade.sh: 依存の更新 (下記)
+  - cleanup.sh: 不要なファイルとキャッシュの削除 (`update.sh` が最後に呼ぶ)
   - skill-check: skill の名前の衝突と配線の検査
 - cmux
   - cmux の設定 (cmux.json)。`~/.config/cmux/cmux.json` に symlink される
@@ -259,6 +274,8 @@ skill / subagent / agent 向け指示の配線は次のとおり。`==>` は sym
   - 一時的なものは `brew install` して終わったら捨てる
 - 言語処理系と、npm / go で入れる CLI
   - `.mise.toml` に追加する (`npm install` は使わない)
+  - Ruby はビルド済みバイナリだけを使う (`ruby.compile = false`)
+  - gem は Ruby の版ごとに分かれるので、`ruby` の `postinstall` に追加する
 - 自前ビルド
   - `./install/install-xxx.sh` を作る
   - `./pkg/xxx` と `./local/xxx` を削除
@@ -271,15 +288,19 @@ skill / subagent / agent 向け指示の配線は次のとおり。`==>` は sym
 ## update/upgrade
 
 `upgrade.sh` は `update.sh` を実行する。
+`update.sh` は手元の `Brewfile` と `.mise.toml` を使い、dotfiles は fetch しかしない。他のマシンでの変更を反映するには、先に `git pull` する。
 
 `update.sh` は次の順に実行する。
 
-- Linux では apt の更新
+- Linux では apt の更新と、OS / firmware の新しい版の確認
 - brew の更新 (下記)
 - `.zshrc` が読むキャッシュ (`zsh/brew.shellenv.*.zsh` / `zsh/op.completion.zsh` / `zsh/mise.completion.zsh`) の再生成
 - mise の更新 (`mise upgrade --bump`) と不要な版の削除
 - dotfiles と jxck.io の fetch (jxck.io は `npm ci` も行う)
-- `cleanup.sh` (home の不要な dotfile の削除)
+- `cleanup.sh`
+  - home の不要な dotfile と、リンク切れの symlink の削除
+  - npm / brew / go / deno / pnpm / bun のキャッシュの削除
+  - Linux では journald のログを 500M まで縮小
 
 brew は Brewfile にあって未導入の Formula / Cask を入れ、Formula と自動更新機能のない Cask を更新し、Brewfile にない Formula / Cask を削除する。
 自動更新機能を持つ Cask は brew では更新せず、各アプリの更新機能に任せる (`.zshrc` と `update.sh` で `HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS` を設定)。
@@ -287,6 +308,9 @@ brew は Brewfile にあって未導入の Formula / Cask を入れ、Formula �
 
 Homebrew 版 curl は HTTP/3 対応のため Brewfile で管理する。
 `.zshrc` では `mise activate zsh` の後に PATH を追加し、macOS 標準の curl より優先する。
+
+`openssl@3` は jxck.io の h2o がリンクするため Brewfile で管理する。
+`.zshrc` が PATH と `LDFLAGS` などに設定するので、`openssl` コマンドもこの版になる。
 
 ```sh
 $ update.sh
@@ -320,6 +344,7 @@ Non-Authoritative Information [RFC7231]
 ### bin/http, bin/https
 
 Webrick ベースの簡易 HTTP/HTTPS サーバ。その場を Root に起動する。
+`webrick` gem は、mise が Ruby を入れるときに `postinstall` で入れる。
 
 ```sh
 $ http
@@ -349,6 +374,12 @@ $ ll
 $ la
 # l -a
 ```
+
+
+### bin/rmm
+
+`rm` は `rmm` の alias で、削除せずに `/tmp/.trash` へ移す。
+本当に削除する場合は `\rm` を使う。
 
 
 ## Shell Coding
@@ -447,5 +478,5 @@ done
 
 ## TODO
 
-- [eMudhra 中間 CA 漏えい対策 (conoha)](.agents/plan/20261022-0237-emudhra-ca-compromise.md) ([report](.agents/plan/20261022-0237-emudhra-ca-compromise.html)): 対策と acceptance は 2026-10-22 に完了。残フォローアップ (plan 7 章): Bun stable の修正版 (1.4.4 以降) が出たら `update.sh` 後に check.sh で bun の TRUSTED 0 を確認し mozaic.fm / vtt.mozaic.fm を再起動、pnpm 同梱ルート束の修正版、certbot snap の certifi から emSign が消えたら `sudo systemctl revert snap.certbot.renew.service`、Mac 側に同対策
-- [自作 skill の dotfiles 一元管理と repo 間共有](.agents/plan/20261127-0117-shared-skills.md) ([report](.agents/plan/20261127-0117-shared-skills.html)): 2026-11-27 に完了 (subagent 3 種と `skill` / `commit-message` / `review-criteria` / `sync` / `writing` を global 化。3 repo とも push 済みで、VPS の dotfiles と配線も反映済み)。残りは VPS での mozaic.fm / jxck.io の pull、Mac と VPS の `~/.codex/skills.retired-*` の削除、Phase 2 (`makefile` / `docs` / `fixup`)
+- [eMudhra 中間 CA 漏えい対策 (conoha)](.agents/plan/20261022-0237-emudhra-ca-compromise.md) ([report](.agents/plan/20261022-0237-emudhra-ca-compromise.html)): 対策と acceptance は 2026-10-22 に完了。bun 1.5.0 と pnpm 12.31.0 の同梱ルートから emSign ECC Root CA - G3 が消えたことを、2026-12-28 に Mac で確認。残フォローアップ (plan 7 章): VPS で `update.sh` 後に check.sh で bun の TRUSTED 0 を確認し mozaic.fm / vtt.mozaic.fm を再起動、certbot snap の certifi から emSign が消えたら `sudo systemctl revert snap.certbot.renew.service`、Mac 側に同対策
+- [自作 skill の dotfiles 一元管理と repo 間共有](.agents/plan/20261127-0117-shared-skills.md) ([report](.agents/plan/20261127-0117-shared-skills.html)): 2026-11-27 に完了 (subagent 3 種と `skill` / `commit-message` / `review-criteria` / `sync` / `writing` を global 化。3 repo とも push 済みで、VPS の dotfiles と配線も反映済み)。残りは VPS での mozaic.fm の pull、VPS の `~/.codex/skills.retired-*` の削除、Phase 2 (`makefile` / `docs` / `fixup`)

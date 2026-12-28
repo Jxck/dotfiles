@@ -9,7 +9,7 @@
 
 - OS: macOS / ubuntu
 - Shell: zsh
-- Editor: Visual Studio / vim
+- Editor: VS Code / vim
 - Terminal Multiplexer: tmux
 - Package Management: Homebrew
 - Tool Version Management: mise
@@ -18,7 +18,7 @@
 
 ## Git
 
-- commit は SSH 鍵による GPG 署名付き
+- commit は SSH 鍵による署名付き
 - commit message は英語で書く
 - pull は rebase (マージコミットを作らない)
 - push は force-with-lease
