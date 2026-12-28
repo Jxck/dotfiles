@@ -29,7 +29,7 @@ brew "git-lfs"    # Cloning mozaic.fm mp3
 brew "mise"       # Tool Versioning
 brew "curl"       # support h/3
 
-brew "ruby"       # mise だとビルドが重いので
+brew "openssl@3"  # jxck.io の h2o がリンクする (消すと h2o が起動しなくなる)
 
 # CLI
 brew "calc"       # 電卓
