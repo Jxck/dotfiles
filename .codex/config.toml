@@ -104,6 +104,9 @@ trust_level = "trusted"
 [projects."/Users/jxck/develop/code-jxck-pack"]
 trust_level = "trusted"
 
+[projects."/Users/jxck/develop/sptth"]
+trust_level = "trusted"
+
 [marketplaces.openai-bundled]
 source_type = "local"
 source = "/Users/jxck/.codex/.tmp/bundled-marketplaces/openai-bundled"
